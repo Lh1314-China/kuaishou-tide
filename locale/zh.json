@@ -1,0 +1,42 @@
+{
+  "name": "快手潮",
+  "description": "把快手接进 DSH：热榜、搜索、作品、评论、博主、登录态与面板内扫码登录、视频/图文发布（默认干跑；图文已真机校准、首次可能需手机号验证；视频未校准）、互动（赞/取消赞/评论已真机校准，默认关；藏/取消藏未校准）、巡检历史/记忆/日记与月报归档、模型线路、风控熔断与负责会话唤醒。",
+  "panel": {
+    "title": "快手潮",
+    "tabs": {
+      "history": "历史",
+      "memory": "记忆",
+      "diary": "日记",
+      "hot": "热榜",
+      "discover": "发现",
+      "publish": "发布",
+      "settings": "设置"
+    },
+    "empty": "暂无数据",
+    "refresh": "刷新",
+    "loading": "加载中…"
+  },
+  "status": {
+    "login": "已登录",
+    "logout": "未登录",
+    "unknown": "通道未启动",
+    "risk": "风控冷却中",
+    "normal": "正常"
+  },
+  "actions": {
+    "login": "扫码登录",
+    "openLogin": "打开登录页",
+    "checkLogin": "刷新登录状态",
+    "patrol": "手动巡检",
+    "save": "保存设置",
+    "publishDry": "干跑校验",
+    "publishReal": "真实发布",
+    "clearDry": "清除干跑记录",
+    "clearRisk": "解除风控冷却",
+    "testModel": "测试模型",
+    "wakeTest": "发送测试唤醒"
+  },
+  "version": "0.1.0",
+  "toolCount": 12,
+  "routeCount": 31
+}

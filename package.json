@@ -1,0 +1,83 @@
+{
+  "name": "kuaishou-tide",
+  "version": "0.1.0",
+  "description": "12 个 ks_* 工具与 31 条 /__ks/* 路由：快手潮 —— 把快手接进 DSH：热榜、搜索、作品、评论、博主、登录态与面板内扫码登录、视频/图文发布（CDP，默认干跑；图文已真机校准、首次可能需手机号验证；视频未校准）、互动（赞/取消赞/评论已真机校准，默认关；藏/取消藏未校准）、巡检历史/记忆/日记与月报归档、模型线路自动发现、风控熔断、总闸/静默时段与负责会话唤醒；专用 Edge profile 与调试端口 9345，零 npm 依赖。",
+  "type": "module",
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.jpg",
+    "./package.json": "./package.json"
+  },
+  "icon": "./icon.jpg",
+  "files": [
+    "index.js",
+    "client.js",
+    "lib/*.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "icon.jpg",
+    "README.md",
+    "LICENSE"
+  ],
+  "dsh": {
+    "manifestVersion": 1,
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": []
+    },
+    "compatibility": {
+      "dsh": ">=0.2.1-rc.2 <0.5.0",
+      "node": ">=22",
+      "profiles": [
+        "desktop",
+        "web"
+      ]
+    }
+  },
+  "engines": {
+    "node": ">=22",
+    "dsh": ">=0.2.1-rc.2 <0.5.0"
+  },
+  "author": "Lh1314-China",
+  "license": "MIT",
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "kuaishou",
+    "kuaishou-api",
+    "hot-rank",
+    "short-video",
+    "comment",
+    "cdp",
+    "publish",
+    "search",
+    "login",
+    "patrol",
+    "diary",
+    "memory",
+    "wake",
+    "ai",
+    "llm",
+    "qwen",
+    "zhipu"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Lh1314-China/kuaishou-tide.git"
+  },
+  "homepage": "https://github.com/Lh1314-China/kuaishou-tide#readme",
+  "bugs": {
+    "url": "https://github.com/Lh1314-China/kuaishou-tide/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

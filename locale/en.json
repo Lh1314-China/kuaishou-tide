@@ -1,0 +1,42 @@
+{
+  "name": "Kuaishou Tide",
+  "description": "Kuaishou for DSH: hot rank, search, works, comments, creators, login state and in-panel QR login, video/photo publishing (dry-run by default; photo calibrated, first publish may need SMS verification; video unverified), interactions (like/unlike/comment calibrated, off by default; fav unverified), patrol history/memory/diary/monthly archive, model routes, risk breaker, quiet hours and wake.",
+  "panel": {
+    "title": "Kuaishou Tide",
+    "tabs": {
+      "history": "History",
+      "memory": "Memory",
+      "diary": "Diary",
+      "hot": "Hot",
+      "discover": "Discover",
+      "publish": "Publish",
+      "settings": "Settings"
+    },
+    "empty": "No data yet",
+    "refresh": "Refresh",
+    "loading": "Loading…"
+  },
+  "status": {
+    "login": "Logged in",
+    "logout": "Not logged in",
+    "unknown": "Channel not started",
+    "risk": "Risk cooldown",
+    "normal": "Normal"
+  },
+  "actions": {
+    "login": "QR login",
+    "openLogin": "Open login page",
+    "checkLogin": "Refresh login status",
+    "patrol": "Run patrol",
+    "save": "Save settings",
+    "publishDry": "Dry-run check",
+    "publishReal": "Publish for real",
+    "clearDry": "Clear dry-run records",
+    "clearRisk": "Clear risk cooldown",
+    "testModel": "Test model",
+    "wakeTest": "Send test wake"
+  },
+  "version": "0.1.0",
+  "toolCount": 12,
+  "routeCount": 31
+}
