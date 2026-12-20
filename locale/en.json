@@ -36,7 +36,7 @@
     "testModel": "Test model",
     "wakeTest": "Send test wake"
   },
-  "version": "0.1.0",
+  "version": "0.1.1",
   "toolCount": 12,
   "routeCount": 31
 }

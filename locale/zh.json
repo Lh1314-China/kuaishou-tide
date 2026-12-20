@@ -36,7 +36,7 @@
     "testModel": "测试模型",
     "wakeTest": "发送测试唤醒"
   },
-  "version": "0.1.0",
+  "version": "0.1.1",
   "toolCount": 12,
   "routeCount": 31
 }

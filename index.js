@@ -37,7 +37,7 @@ import {
   inQuietHours,
   buildWakeText,
 } from './lib/inbox.js'
-import { Cdp, ensureChannel, channelVersion, PUBLISH_URL, CREATOR_HOME } from './lib/cdp.js'
+import { Cdp, ensureChannel, channelVersion, PUBLISH_URL, CREATOR_HOME, gotoPublishFresh } from './lib/cdp.js'
 import { LOGIN_URL, captureLoginQr, openLoginPage, findLoginTarget } from './lib/loginqr.js'
 import { judgeCookieList, probeCookies, recordLoginTransition, probeLoginState } from './lib/cookies.js'
 import { createReader, API_LEDGER, UnverifiedError, UnconnectedError } from './lib/read.js'
@@ -47,12 +47,13 @@ import {
   publishWork,
   checkWriteGate,
   countTodayPosts,
+  normalizeListCount,
   PUBLISH,
   PUBLISH_CALIBRATED,
   PUBLISH_STATUS,
   ARTICLE_STATUS,
 } from './lib/publish.js'
-import { runInteractGate, readInteractRecords, realInteractError, performInteract, appendInteractRecord, INTERACT_STATUS } from './lib/interact.js'
+import { runInteractGate, readInteractRecords, realInteractError, performInteractWithFreshPage, appendInteractRecord, INTERACT_STATUS } from './lib/interact.js'
 import { runGuardSkeleton as runGuardSkeletonPatrol } from './lib/patrol.js'
 import { runPatrol } from './lib/patrol.js'
 import {
@@ -188,24 +189,34 @@ export function apply(ctx, config) {
       openPublishPage: async (valid) => {
         const cdp = await ensureCdp(settings)
         const url = valid.kind === 'photo' ? 'https://cp.kuaishou.com/article/publish/video?tabType=2' : 'https://cp.kuaishou.com/article/publish/video?tabType=1'
-        const page = await cdp.openPage(url)
-        await sleepShort(1200)
-        const text = await cdp.eval(page, "document.body.innerText || ''")
-        if (/手机号码验证/.test(text)) {
-          const e = new Error('平台要求手机号验证码验证：请在专用 Edge 窗口完成验证后重新发布')
-          e.code = 'VERIFY_REQUIRED'
-          e.verifyRequired = true
+        // 用 fresh 标签页（先关同域旧页再开新页，gotoPublishFresh 内部只导航一次）；失败时关掉本次新开的页
+        const page = await gotoPublishFresh(cdp, url)
+        try {
+          await sleepShort(1200)
+          const text = await cdp.eval(page, "document.body.innerText || ''")
+          if (/手机号码验证/.test(text)) {
+            const e = new Error('平台要求手机号验证码验证：请在专用 Edge 窗口完成验证后重新发布')
+            e.code = 'VERIFY_REQUIRED'
+            e.verifyRequired = true
+            throw e
+          }
+          return { cdp, page, kind: valid.kind }
+        } catch (e) {
+          await cdp.closePage(page.id).catch(() => {})
           throw e
         }
-        return { cdp, page, kind: valid.kind }
+      },
+      closePublishPage: async (ctx) => {
+        await ctx.cdp.closePage(ctx.page.id).catch(() => {})
       },
       readListCount: async (ctx) => {
         const cdp = ctx.cdp
         const page = await cdp.openPage('https://cp.kuaishou.com/article/manage/video?status=2&from=publish')
         await sleepShort(2000)
         try {
-          const n = await cdp.eval(page, "(() => { const t = document.body.innerText || ''; const i = t.indexOf('共'); const m = i >= 0 ? t.slice(i).match(/^共\\s*(\\d+)\\s*个作品/) : null; if (m) return Number(m[1]); return document.querySelectorAll('.video-item').length; })()")
-          return Number(n) || 0
+          const n = await cdp.eval(page, "(() => { const t = document.body.innerText || ''; const i = t.indexOf('共'); const m = i >= 0 ? t.slice(i).match(/^共\\s*(\\d+)\\s*个作品/) : null; if (m) return Number(m[1]); const items = document.querySelectorAll('.video-item').length; return items > 0 ? items : null; })()")
+          // 读不到计数返回 null（不回落 0），verifyPublishOutcome 对 null 不判成功
+          return normalizeListCount(n)
         } finally {
           await cdp.closePage(page.id).catch(() => {})
         }
@@ -313,7 +324,7 @@ export function apply(ctx, config) {
         await appendRunLog(dataDir, { ts: record.at, type: 'publish', dry: true, ok: true, kind: valid.kind }).catch(() => {})
         return { ...r, recordId: record.id }
       }
-      // 真实发布：未校准一律 501（不假装成功）
+      // 真实发布：视频未校准 501；图文走真机校准流程（不假装成功，计数核对不过不判成功）
       let result
       try {
         result = await publishWork({ post: { ...valid, title: valid.text }, dry: false, deps: valid.kind === 'photo' ? buildPublishDeps(settings) : {} })
@@ -351,7 +362,7 @@ export function apply(ctx, config) {
     }
   }
 
-  /** 互动公共路径（工具与路由共用）：干跑返回计划；真实写走统一闸门后仍抛 501 */
+  /** 互动公共路径（工具与路由共用）：干跑返回计划；真实写走统一闸门（赞/取消赞/评论已校准；藏/取消藏仍 501）；新开页 finally 关闭 */
   async function doInteract(settings, body, { defaultDry } = {}) {
     const action = String(body?.action ?? '')
     const id = String(body?.id ?? '')
@@ -377,12 +388,19 @@ export function apply(ctx, config) {
       perform: async (plan) => {
         if (action === 'fav' || action === 'unfav') throw realInteractError(action)
         const cdp = await ensureCdp(settings)
-        const page = await cdp.openPage('https://www.kuaishou.com/short-video/' + encodeURIComponent(plan.id))
-        await sleepShort(800)
-        const res = await performInteract(cdp, page, { action: plan.kind, id: plan.id, text: plan.text })
-        await appendInteractRecord(dataDir, { action: plan.kind, id: plan.id, ok: true, dry: false, at: new Date().toISOString() })
-        invalidateState()
-        return res
+        // performInteractWithFreshPage：只关自己新开的互动页（成功/失败都关），不碰调用前已有页
+        return await performInteractWithFreshPage(cdp, {
+          url: 'https://www.kuaishou.com/short-video/' + encodeURIComponent(plan.id),
+          action: plan.kind,
+          id: plan.id,
+          text: plan.text,
+          preDelayMs: 800,
+          sleepImpl: sleepShort,
+          onSuccess: async () => {
+            await appendInteractRecord(dataDir, { action: plan.kind, id: plan.id, ok: true, dry: false, at: new Date().toISOString() })
+            invalidateState()
+          },
+        })
       },
     })
   }
